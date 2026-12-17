@@ -54,7 +54,7 @@ def analyze_pet_listing(
         contents.append(img_copy)
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=contents,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
