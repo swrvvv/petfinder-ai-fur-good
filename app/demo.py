@@ -123,7 +123,7 @@ with tab_sponsor:
 
                 with col_img:
                     if img_path.exists():
-                        st.image(str(img_path), use_container_width=True)
+                        st.image(str(img_path), width="stretch")
                     else:
                         st.info("No photo cached")
 
