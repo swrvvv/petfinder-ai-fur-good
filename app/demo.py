@@ -159,6 +159,11 @@ with tab_sponsor:
                         st.caption("Care Gaps: Basic vet care complete — needs visibility boost")
 
                 with col_tiers:
+                    if st.button(f"🐾 Adopt {name} Today", key=f"adopt_{pet_id}", type="primary", use_container_width=True):
+                        st.success(
+                            f"Adoption inquiry started for **{name}**! "
+                            "In production, this connects you directly with the rescuer on PetFinder.my to schedule a meet-and-greet."
+                        )
                     st.markdown(f"**{billing_mode} Options (MYR):**")
                     tiers = build_sponsorship_tiers(row, billing_mode)
                     for label, amt, desc in tiers:
