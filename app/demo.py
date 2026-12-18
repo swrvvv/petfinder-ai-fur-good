@@ -85,6 +85,13 @@ with tab_sponsor:
         "you can become a **recurring micro-sponsor** or fund urgent medical & 30-day foster capacity bundles."
     )
 
+    st.info(
+        "**Litter Alert (Full Dataset, n=14,993):** Litters (`Quantity 2+`) are only 22.9% of listings "
+        "but **51.1% of all animals** (12,065 pets) — with long-stay risk climbing from **26.6%** (solo) "
+        "to **37.9%** (5+ pets). Sponsor an entire litter with one **RM 60–90 Litter Care Bundle**."
+    )
+
+
     c_filter1, c_filter2, c_filter3 = st.columns([1, 1, 1])
     with c_filter1:
         species_filter = st.selectbox("Species", ["All", "Dog (1)", "Cat (2)"])
@@ -280,3 +287,29 @@ with tab_economics:
     ])
     st.table(econ_df)
     st.caption("Unit economics keep overhead under ~0.2% of gross funds raised.")
+
+
+# --- FULL-DATASET EDA INSIGHTS (TAB 3) ---
+with tab3:
+    st.markdown("---")
+    st.subheader("Full-Dataset Pain Points (n = 14,993)")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Litters = Share of All Animals", "51.1%", "12,065 pets in 3,428 listings (p = 1.08e-11)")
+    c2.metric("Top 10% Rescuers (Burnout Skew)", "54.2%", "559 of 5,595 rescuers post over half")
+    c3.metric("Detailed Copy (600+ chars)", "-8.4 pp", "24.0% vs 32.4% long-stay risk")
+
+    chart_col1, chart_col2 = st.columns(2)
+    with chart_col1:
+        st.caption("**Long-Stay Rate (100+ days) by Listing Quantity**")
+        qty_df = pd.DataFrame(
+            {"Long-Stay %": [26.6, 30.1, 30.2, 35.0, 37.9]},
+            index=["1 (Solo)", "2", "3", "4", "5+"],
+        )
+        st.bar_chart(qty_df)
+    with chart_col2:
+        st.caption("**Long-Stay Rate (100+ days) by Description Length**")
+        desc_df = pd.DataFrame(
+            {"Long-Stay %": [32.4, 28.1, 26.5, 24.0]},
+            index=["Short (<100)", "Med (100-300)", "Long (300-600)", "Detailed (600+)"],
+        )
+        st.bar_chart(desc_df)
