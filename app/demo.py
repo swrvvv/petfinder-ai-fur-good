@@ -93,22 +93,31 @@ with tab_sponsor:
     )
 
 
-    c_filter1, c_filter2, c_filter3 = st.columns([1, 1, 1])
+    c_filter1, c_filter2, c_filter3, c_filter4 = st.columns([1, 1.2, 1.2, 1])
     with c_filter1:
         species_filter = st.selectbox("Species", ["All", "Dog (1)", "Cat (2)"])
     with c_filter2:
+        age_filter = st.selectbox(
+            "Age Group",
+            ["All Ages", "Adults & Seniors (12+ mo — Day Out)", "Puppies & Kittens (<12 mo)"],
+        )
+    with c_filter3:
         billing_mode = st.radio(
             "Sponsorship Mode",
             ["Monthly Recurring", "One-Time Voucher"],
             horizontal=True,
         )
-    with c_filter3:
+    with c_filter4:
         min_risk = st.slider("Show pets with at least this wait risk", 0.0, 1.0, 0.30, 0.05)
 
     if df.empty:
         st.warning("No pets_sample.csv found in app/sample_data/.")
     else:
         view_df = df.copy()
+        if age_filter.startswith("Adults"):
+            view_df = view_df[view_df["Age"] >= 12]
+        elif age_filter.startswith("Puppies"):
+            view_df = view_df[view_df["Age"] < 12]
         if species_filter.startswith("Dog"):
             view_df = view_df[view_df["Type"] == 1]
         elif species_filter.startswith("Cat"):
@@ -124,7 +133,7 @@ with tab_sponsor:
 
         st.caption(f"Showing **{len(view_df)}** prioritized pets matching your filters.")
 
-        for _, row in view_df.head(6).iterrows():
+        for _, row in view_df.head(50).iterrows():
             with st.container(border=True):
                 col_img, col_info, col_tiers = st.columns([1.2, 1.8, 2.2])
                 pet_id = row.get("PetID", "unknown")
