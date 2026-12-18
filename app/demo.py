@@ -86,9 +86,10 @@ with tab_sponsor:
     )
 
     st.info(
-        "**Litter Alert (Full Dataset, n=14,993):** Litters (`Quantity 2+`) are only 22.9% of listings "
-        "but **51.1% of all animals** (12,065 pets) — with long-stay risk climbing from **26.6%** (solo) "
-        "to **37.9%** (5+ pets). Sponsor an entire litter with one **RM 60–90 Litter Care Bundle**."
+        "**Why Litters Need Extra Help:** Group listings (2+ pets) make up less than a quarter of all posts, "
+        "yet they represent **over half of all animals** (12,065 pets). The bigger the group, the longer they wait — "
+        "**38%** of groups of 5+ wait over 100 days, compared to **27%** for solo pets. "
+        "Help an entire litter at once with a single **RM 60–90 Litter Care Bundle**."
     )
 
 
