@@ -6,3 +6,4 @@ lightgbm
 joblib
 pillow
 google-genai
+imagehash

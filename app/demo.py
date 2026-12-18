@@ -12,9 +12,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.gemini_copilot import analyze_pet_listing
+from src.trust_safety import check_duplicate_photo, evaluate_vet_milestones
 
 st.set_page_config(
-    page_title="PetFinder.my — AI Fur Good",
+    page_title="petfinder.my.ai",
     page_icon="🐾",
     layout="wide",
 )
@@ -62,15 +63,15 @@ def build_sponsorship_tiers(row: pd.Series, billing: str):
 
 model, df = load_model_and_data()
 
-st.title("🐾 PetFinder.my — AI Fur Good")
+st.title("🐾 petfinder.my.ai")
 st.caption(
     "Leak-free LightGBM Long-Stay Risk Triage (0.7591 StratifiedGroupKFold ROC-AUC) "
-    "• Live Gemini 2.5 Flash Listing Copilot • Localized MYR (RM) Micro-Sponsorship Engine"
+    "• Live Gemini 3.5 Flash-Lite Listing Copilot • Localized MYR (RM) Micro-Sponsorship Engine"
 )
 
 tab_sponsor, tab_rescuer, tab_economics = st.tabs([
     "💛 Donor Triage & Micro-Sponsorship",
-    "📸 Rescuer AI Copilot (Gemini 2.5 Flash)",
+    "📸 Rescuer AI Copilot (Gemini 3.5 Flash-Lite)",
     "📊 Impact & Unit Economics",
 ])
 
@@ -165,7 +166,7 @@ with tab_sponsor:
 # TAB 2: RESCUER AI COPILOT (LIVE GEMINI 2.5 FLASH)
 # -----------------------------------------------------------------------------
 with tab_rescuer:
-    st.subheader("Live Gemini 2.5 Flash Photo & Fundraising Story Copilot")
+    st.subheader("Live Gemini 3.5 Flash-Lite Photo & Fundraising Story Copilot")
     st.markdown(
         "Many pets sit past 100 days because volunteers upload dark, blurry photos with two-sentence notes. "
         "Upload a photo + quick intake details to get an instant **photo audit**, **high-converting story**, "
@@ -176,7 +177,7 @@ with tab_rescuer:
     if not api_key:
         st.warning(
             "**GEMINI_API_KEY not detected.** Add `GEMINI_API_KEY` to your terminal or Streamlit Cloud Secrets "
-            "to enable live Gemini 2.5 Flash calls. (You can still fill out the form below to test the layout.)"
+            "to enable live Gemini 3.5 Flash-Lite calls. (You can still fill out the form below to test the layout.)"
         )
 
     col_left, col_right = st.columns([1.2, 1.8])
@@ -214,7 +215,7 @@ with tab_rescuer:
             if not api_key:
                 st.error("Please set `GEMINI_API_KEY` first before running the live audit.")
             else:
-                with st.spinner("Gemini 2.5 Flash is auditing the photo and writing the campaign..."):
+                with st.spinner("Gemini 3.5 Flash-Lite is auditing the photo and writing the campaign..."):
                     try:
                         result = analyze_pet_listing(pet_info, image=pil_img, api_key=api_key)
                         audit = result.get("photo_audit", {})
@@ -238,6 +239,28 @@ with tab_rescuer:
                     except Exception as e:
                         st.error(f"Gemini call failed: {e}")
 
+            # --- Trust & Anti-Fraud Check ---
+            st.markdown("---")
+            st.subheader("Trust & Anti-Fraud Check (Simulated Demo)")
+            ts_col1, ts_col2 = st.columns(2)
+            with ts_col1:
+                if uploaded_file is not None:
+                    dup_res = check_duplicate_photo(Image.open(uploaded_file))
+                    st.info(f"**Photo Hash Check:** {dup_res['status']}  \n`{dup_res['hash']}` — {dup_res['message']}")
+                else:
+                    st.info("**Photo Hash Check:** Upload a photo above to run perceptual duplicate screening.")
+            with ts_col2:
+                vet_res = evaluate_vet_milestones(
+                    sterilized=is_sterilized if 'is_sterilized' in locals() else False,
+                    vaccinated=is_vaccinated if 'is_vaccinated' in locals() else False,
+                    receipt_uploaded=uploaded_file is not None,
+                    clinic_verified=False,
+                )
+                st.metric("Donor Trust Score", f"{vet_res['trust_score']}/100", vet_res["badge"])
+                for m in vet_res["milestones"]:
+                    icon = "✅" if m["done"] else "⏳"
+                    st.caption(f"{icon} **{m['name']}** — {m['detail']}")
+
 # -----------------------------------------------------------------------------
 # TAB 3: IMPACT & UNIT ECONOMICS
 # -----------------------------------------------------------------------------
@@ -251,7 +274,7 @@ with tab_economics:
     st.markdown("### Estimated Monthly Operating Cost (per 1,000 Active Users)")
     econ_df = pd.DataFrame([
         {"Component": "LightGBM Risk Scoring (CPU)", "Volume": "10,000 inferences/mo", "Est. Cost (USD)": "$0.00"},
-        {"Component": "Gemini 2.5 Flash Photo & Copy Audit", "Volume": "2,000 listings/mo (hash-cached)", "Est. Cost (USD)": "~$1.50"},
+        {"Component": "Gemini 3.5 Flash-Lite Photo & Copy Audit", "Volume": "2,000 listings/mo (hash-cached)", "Est. Cost (USD)": "~$1.50"},
         {"Component": "Streamlit Cloud / Light API Hosting", "Volume": "1,000 active donors/mo", "Est. Cost (USD)": "~$2.00"},
         {"Component": "Total Platform Cost", "Volume": "End-to-End", "Est. Cost (USD)": "~$3.50 / mo"},
     ])
