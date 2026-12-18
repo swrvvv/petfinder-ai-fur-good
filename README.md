@@ -48,3 +48,18 @@ Every feature in **petfinder.my.ai** maps directly to a verified pattern in the 
 
 ## 🚀 Run Locally
 Run `git clone [https://github.com/Swrvyyy/petfinder-ai-fur-good.git](https://github.com/Swrvyyy/petfinder-ai-fur-good.git)`, then `cd petfinder-ai-fur-good`, `pip install -r requirements.txt`, and `streamlit run app/demo.py`.
+
+---
+
+## Reproducibility & Methodology
+
+* **Validation & Modeling:** Leak-free `GroupKFold` cross-validation grouped by `RescuerID` using LightGBM on the full 14,993-row Kaggle PetFinder.my Adoption Prediction `train.csv` dataset (no scraping of live `PetFinder.my` endpoints).
+* **Multimodal AI Layer:** Uses Gemini Flash-Lite for photo-quality auditing and intake-note expansion into fundraising copy, with caching and CPU-first screening to keep operating costs around **~$3.50/month per 1,000 active users**.
+* **Data Security:** Full raw Competition Data (`train.csv`, `test.csv`, and full image archives) is **excluded** from this public repository in accordance with Section B.4(b) of the competition rules; only code, model scripts, and a small demo sample (`app/sample_data/pets_sample.csv`) are included.
+
+---
+
+## License
+
+* **Source Code (ML pipeline & Streamlit app):** Licensed under the [MIT License](LICENSE).
+* **Written Documentation & Writeup:** Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
