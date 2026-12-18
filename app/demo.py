@@ -164,6 +164,20 @@ with tab_sponsor:
                             f"Adoption inquiry started for **{name}**! "
                             "In production, this connects you directly with the rescuer on PetFinder.my to schedule a meet-and-greet."
                         )
+                    needs_vet = (row.get("Vaccinated", 1) == 2) or (row.get("Sterilized", 1) == 2)
+                    if needs_vet:
+                        if st.button(f"💉 Get {name} Adoption-Ready (RM 120)", key=f"vet_ready_{pet_id}", use_container_width=True):
+                            st.success(
+                                f"Pledged **RM 120** to get **{name}** vaccinated & sterilized so adopters face zero upfront vet bills."
+                            )
+                    age_mo = int(row.get("Age", 0) or 0)
+                    if age_mo >= 12:
+                        if st.button(f"☀️ Give {name} a Good Day (RM 40 Day Out)", key=f"day_out_{pet_id}", use_container_width=True):
+                            st.info(
+                                f"**{name}** ({age_mo} mo) qualifies for a **Senior & Adult Day Out**! "
+                                "In production, this covers a 4–6 hour supervised outing (treats, transport & fresh photos) "
+                                "or lets a vetted volunteer host a weekend break."
+                            )
                     st.markdown(f"**{billing_mode} Options (MYR):**")
                     tiers = build_sponsorship_tiers(row, billing_mode)
                     for label, amt, desc in tiers:
@@ -208,6 +222,16 @@ with tab_rescuer:
             height=100,
         )
         run_btn = st.button("✨ Audit Photo & Generate RM Campaign", type="primary")
+        with st.expander("📩 Preview: Auto-Nudge Email for 0–1 Photo Listings"):
+            st.markdown(
+                "**Subject:** Quick tip to help your pet get adopted 2× faster!\n\n"
+                "Hi there,\n\n"
+                "We noticed your listing currently has **0–1 photos**. Across 14,993 past PetFinder.my listings, "
+                "pets with **0 photos wait 100+ days 62.5% of the time**, compared to just **22.9%** for pets with **4+ clear photos**.\n\n"
+                "Simply reply with **2–3 quick daylight photos** — our AI Helper will automatically check lighting "
+                "and write a warm, ready-to-post story for you.\n\n"
+                "*— The petfinder.my.ai team*"
+            )
 
     with col_right:
         pil_img = None
