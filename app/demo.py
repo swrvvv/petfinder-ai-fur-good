@@ -146,11 +146,19 @@ with tab_sponsor:
                         st.info("No photo cached")
 
                 with col_info:
-                    name = row.get("Name") or "Unnamed Rescue"
+                    raw_name = row.get("Name")
                     species_label = "Dog" if row.get("Type") == 1 else "Cat"
+                    if pd.isna(raw_name) or str(raw_name).strip().lower() in {"", "nan", "none", "no name", "no name yet", "unnamed"}:
+                        name = f"Rescued {species_label}"
+                    else:
+                        name = str(raw_name).strip()
                     st.markdown(f"### {name} ({species_label})")
                     risk = float(row.get("long_stay_risk", 0.5))
-                    st.metric("Chance of waiting 100+ days", f"{risk:.0%}")
+                    st.metric("Chance of waiting 100+ days", f"{risk:.1%}")
+                    raw_drivers = str(row.get("risk_drivers", "") or "")
+                    clean_drivers = [d.strip() for d in raw_drivers.split(",") if d.strip() and "top_label_score" not in d]
+                    if clean_drivers:
+                        st.caption("Top drivers: " + " · ".join(clean_drivers))
                     st.write(
                         f"**Age:** {row.get('Age', '?')} mo • "
                         f"**Fee:** RM {int(row.get('Fee', 0))}"
