@@ -291,7 +291,7 @@ with tab_economics:
 
 
 # --- FULL-DATASET EDA INSIGHTS (TAB 3) ---
-with tab3:
+with tab_economics:
     st.markdown("---")
     st.subheader("What 14,993 Past Rescue Listings Show")
     c1, c2, c3 = st.columns(3)
