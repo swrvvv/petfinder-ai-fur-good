@@ -65,13 +65,13 @@ model, df = load_model_and_data()
 
 st.title("🐾 petfinder.my.ai")
 st.caption(
-    "Leak-free LightGBM Long-Stay Risk Triage (0.7591 StratifiedGroupKFold ROC-AUC) "
-    "• Live Gemini 3.5 Flash-Lite Listing Copilot • Localized MYR (RM) Micro-Sponsorship Engine"
+    "Smart Risk Screening (flags pets most likely to wait 100+ days) "
+    "• AI Helper for Better Pet Photos & Stories • Small Monthly Support in RM"
 )
 
 tab_sponsor, tab_rescuer, tab_economics = st.tabs([
     "💛 Donor Triage & Micro-Sponsorship",
-    "📸 Rescuer AI Copilot (Gemini 3.5 Flash-Lite)",
+    "📸 AI Helper for Rescuers",
     "📊 Impact & Unit Economics",
 ])
 
@@ -102,7 +102,7 @@ with tab_sponsor:
             horizontal=True,
         )
     with c_filter3:
-        min_risk = st.slider("Min Long-Stay Risk Score", 0.0, 1.0, 0.30, 0.05)
+        min_risk = st.slider("Show pets with at least this wait risk", 0.0, 1.0, 0.30, 0.05)
 
     if df.empty:
         st.warning("No pets_sample.csv found in app/sample_data/.")
@@ -140,7 +140,7 @@ with tab_sponsor:
                     species_label = "Dog" if row.get("Type") == 1 else "Cat"
                     st.markdown(f"### {name} ({species_label})")
                     risk = float(row.get("long_stay_risk", 0.5))
-                    st.metric("100+ Day Stay Risk", f"{risk:.0%}")
+                    st.metric("Chance of waiting 100+ days", f"{risk:.0%}")
                     st.write(
                         f"**Age:** {row.get('Age', '?')} mo • "
                         f"**Fee:** RM {int(row.get('Fee', 0))}"
@@ -173,7 +173,7 @@ with tab_sponsor:
 # TAB 2: RESCUER AI COPILOT (LIVE GEMINI 2.5 FLASH)
 # -----------------------------------------------------------------------------
 with tab_rescuer:
-    st.subheader("Live Gemini 3.5 Flash-Lite Photo & Fundraising Story Copilot")
+    st.subheader("Upload a Pet Photo for Instant Tips & a Ready-to-Post Story")
     st.markdown(
         "Many pets sit past 100 days because volunteers upload dark, blurry photos with two-sentence notes. "
         "Upload a photo + quick intake details to get an instant **photo audit**, **high-converting story**, "
@@ -248,14 +248,14 @@ with tab_rescuer:
 
             # --- Trust & Anti-Fraud Check ---
             st.markdown("---")
-            st.subheader("Trust & Anti-Fraud Check (Simulated Demo)")
+            st.subheader("Safety & Verification Check (Demo)")
             ts_col1, ts_col2 = st.columns(2)
             with ts_col1:
                 if uploaded_file is not None:
                     dup_res = check_duplicate_photo(Image.open(uploaded_file))
-                    st.info(f"**Photo Hash Check:** {dup_res['status']}  \n`{dup_res['hash']}` — {dup_res['message']}")
+                    st.info(f"**Duplicate Photo Check:** {dup_res['status']}  \n`{dup_res['hash']}` — {dup_res['message']}")
                 else:
-                    st.info("**Photo Hash Check:** Upload a photo above to run perceptual duplicate screening.")
+                    st.info("**Duplicate Photo Check:** Upload a photo above to run duplicate photo check.")
             with ts_col2:
                 vet_res = evaluate_vet_milestones(
                     sterilized=is_sterilized if 'is_sterilized' in locals() else False,
@@ -272,16 +272,16 @@ with tab_rescuer:
 # TAB 3: IMPACT & UNIT ECONOMICS
 # -----------------------------------------------------------------------------
 with tab_economics:
-    st.subheader("Platform Impact Multipliers & Cloud Unit Economics")
+    st.subheader("Big-Picture Impact & Running Costs")
     e1, e2, e3 = st.columns(3)
-    e1.metric("Long-Stay Rate (>100 days)", "27.99%", "Target via ML Triage")
+    e1.metric("Pets Waiting 100+ Days", "27.99%", "Flagged early by smart screening")
     e2.metric("Unsterilized on Intake", "67.2%", "Target via RM 120 Vouchers")
     e3.metric("Zero-Fee Listings (RM 0)", ">75%", "Target via Monthly Sponsors")
 
     st.markdown("### Estimated Monthly Operating Cost (per 1,000 Active Users)")
     econ_df = pd.DataFrame([
-        {"Component": "LightGBM Risk Scoring (CPU)", "Volume": "10,000 inferences/mo", "Est. Cost (USD)": "$0.00"},
-        {"Component": "Gemini 3.5 Flash-Lite Photo & Copy Audit", "Volume": "2,000 listings/mo (hash-cached)", "Est. Cost (USD)": "~$1.50"},
+        {"Component": "Automated Wait-Risk Screening", "Volume": "10,000 checks/mo", "Est. Cost (USD)": "$0.00"},
+        {"Component": "Gemini 3.5 Flash-Lite Photo & Copy Audit", "Volume": "2,000 listings/mo (reuses saved results)", "Est. Cost (USD)": "~$1.50"},
         {"Component": "Streamlit Cloud / Light API Hosting", "Volume": "1,000 active donors/mo", "Est. Cost (USD)": "~$2.00"},
         {"Component": "Total Platform Cost", "Volume": "End-to-End", "Est. Cost (USD)": "~$3.50 / mo"},
     ])
@@ -292,22 +292,22 @@ with tab_economics:
 # --- FULL-DATASET EDA INSIGHTS (TAB 3) ---
 with tab3:
     st.markdown("---")
-    st.subheader("Full-Dataset Pain Points (n = 14,993)")
+    st.subheader("What 14,993 Past Rescue Listings Show")
     c1, c2, c3 = st.columns(3)
-    c1.metric("Litters = Share of All Animals", "51.1%", "12,065 pets in 3,428 listings (p = 1.08e-11)")
-    c2.metric("Top 10% Rescuers (Burnout Skew)", "54.2%", "559 of 5,595 rescuers post over half")
-    c3.metric("Detailed Copy (600+ chars)", "-8.4 pp", "24.0% vs 32.4% long-stay risk")
+    c1.metric("Pets Listed in Litters", "51.1%", "12,065 pets across 3,428 group listings")
+    c2.metric("Overloaded Top Rescuers", "54.2%", "Just 1 in 10 rescuers post over half of all listings")
+    c3.metric("Detailed Pet Stories", "-8.4 pp", "24% vs 32% wait 100+ days")
 
     chart_col1, chart_col2 = st.columns(2)
     with chart_col1:
-        st.caption("**Long-Stay Rate (100+ days) by Listing Quantity**")
+        st.caption("**Chance of Waiting 100+ Days by Group Size**")
         qty_df = pd.DataFrame(
             {"Long-Stay %": [26.6, 30.1, 30.2, 35.0, 37.9]},
             index=["1 (Solo)", "2", "3", "4", "5+"],
         )
         st.bar_chart(qty_df)
     with chart_col2:
-        st.caption("**Long-Stay Rate (100+ days) by Description Length**")
+        st.caption("**Chance of Waiting 100+ Days by Story Length**")
         desc_df = pd.DataFrame(
             {"Long-Stay %": [32.4, 28.1, 26.5, 24.0]},
             index=["Short (<100)", "Med (100-300)", "Long (300-600)", "Detailed (600+)"],
