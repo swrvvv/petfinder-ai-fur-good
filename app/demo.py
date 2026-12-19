@@ -67,10 +67,29 @@ from src.payments import create_sponsorship_checkout, get_payment_mode
 if 'pledges' not in st.session_state:
     st.session_state['pledges'] = []
 
-st.title("🐾 petfinder.my.ai")
-st.caption(
-    "Smart Risk Screening (flags pets most likely to wait 100+ days) "
-    "• AI Helper for Better Pet Photos & Stories • Small Monthly Support in RM"
+st.markdown(
+    """
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:4px;">
+      <div style="
+        background: linear-gradient(135deg, #FF6B6B 0%, #FFB347 100%);
+        width:52px; height:52px; border-radius:14px;
+        display:flex; align-items:center; justify-content:center;
+        font-size:28px; box-shadow: 0 4px 14px rgba(255,107,107,0.35);
+      ">🐾</div>
+      <div>
+        <div style="
+          font-size:2.1rem; font-weight:800; line-height:1.1; letter-spacing:-0.02em;
+          background: linear-gradient(90deg, #FFFFFF 0%, #FFD6A5 55%, #FF8E53 100%);
+          -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        ">petfinder.my.ai</div>
+        <div style="font-size:0.95rem; color:#B8C1EC; margin-top:2px;">
+          Smart Risk Screening &bull; AI Helper for Better Pet Photos &amp; Stories &bull; Small Monthly Support in RM
+        </div>
+      </div>
+    </div>
+    <div style="height:10px;"></div>
+    """,
+    unsafe_allow_html=True,
 )
 
 tab_sponsor, tab_rescuer, tab_economics = st.tabs([
