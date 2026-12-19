@@ -63,6 +63,10 @@ def build_sponsorship_tiers(row: pd.Series, billing: str):
 
 model, df = load_model_and_data()
 
+from src.payments import create_sponsorship_checkout, get_payment_mode
+if 'pledges' not in st.session_state:
+    st.session_state['pledges'] = []
+
 st.title("🐾 petfinder.my.ai")
 st.caption(
     "Smart Risk Screening (flags pets most likely to wait 100+ days) "
@@ -181,29 +185,38 @@ with tab_sponsor:
                             f"Adoption inquiry started for **{name}**! "
                             "In production, this connects you directly with the rescuer on PetFinder.my to schedule a meet-and-greet."
                         )
+                    def _handle_pledge(lbl, amount, bill_str):
+                        res = create_sponsorship_checkout(pet_id, name, lbl, amount, bill_str)
+                        if res["status"] == "redirect" and res.get("checkout_url"):
+                            st.link_button("Proceed to Secure Checkout (MYR)", res["checkout_url"], type="primary")
+                        else:
+                            st.session_state["pledges"].append({
+                                "receipt": res["receipt_id"],
+                                "pet": name,
+                                "label": lbl,
+                                "amount_rm": amount,
+                                "billing": bill_str,
+                            })
+                            st.toast(f"Sandbox receipt {res['receipt_id']} — RM {amount} pledged for {name}")
+                            st.success(
+                                f"**Receipt `{res['receipt_id']}`** — Pledged **RM {amount} ({bill_str})** for **{name}** ({lbl}).  \n"
+                                f"_Mode: {res['mode'].upper()} — ready for live Stripe/FPX keys via env vars._"
+                            )
+
                     needs_vet = (row.get("Vaccinated", 1) == 2) or (row.get("Sterilized", 1) == 2)
                     if needs_vet:
                         if st.button(f"💉 Get {name} Adoption-Ready (RM 120)", key=f"vet_ready_{pet_id}", use_container_width=True):
-                            st.success(
-                                f"Pledged **RM 120** to get **{name}** vaccinated & sterilized so adopters face zero upfront vet bills."
-                            )
+                            _handle_pledge("Adoption-Ready Vet Bundle", 120, "one-time")
                     age_mo = int(row.get("Age", 0) or 0)
                     if age_mo >= 12:
                         if st.button(f"☀️ Give {name} a Good Day (RM 40 Day Out)", key=f"day_out_{pet_id}", use_container_width=True):
-                            st.info(
-                                f"**{name}** ({age_mo} mo) qualifies for a **Senior & Adult Day Out**! "
-                                "In production, this covers a 4–6 hour supervised outing (treats, transport & fresh photos) "
-                                "or lets a vetted volunteer host a weekend break."
-                            )
+                            _handle_pledge("Senior & Adult Day Out", 40, "one-time")
                     st.markdown(f"**{billing_mode} Options (MYR):**")
                     tiers = build_sponsorship_tiers(row, billing_mode)
                     for label, amt, desc in tiers:
                         suffix = "/mo" if billing_mode == "Monthly Recurring" else " one-time"
-                        if st.button(f"{label} — RM {amt}{suffix}", key=f"{pet_id}_{billing_mode}_{label}"):
-                            st.success(
-                                f"Pledged **RM {amt}{suffix}** for **{name}** ({label}). "
-                                "In production, this generates a verified vet/foster receipt milestone update."
-                            )
+                        if st.button(f"{label} — RM {amt}{suffix}", key=f"{pet_id}_{billing_mode}_{label}", use_container_width=True):
+                            _handle_pledge(label, amt, billing_mode)
                         st.caption(desc)
 
 # -----------------------------------------------------------------------------
