@@ -180,6 +180,9 @@ with tab_sponsor:
                     st.metric("Chance of waiting 100+ days", f"{risk:.1%}")
                     raw_drivers = str(row.get("risk_drivers", "") or "")
                     clean_drivers = [d.strip() for d in raw_drivers.split(",") if d.strip() and "top_label_score" not in d]
+                    vis_keys = {"Image quality", "Photo count", "Description length", "Description tone", "Missing name"}
+                    if any(d in vis_keys for d in clean_drivers) and "Needs visibility boost" not in clean_drivers:
+                        clean_drivers.append("Needs visibility boost")
                     if clean_drivers:
                         st.caption("Top drivers: " + " · ".join(clean_drivers))
                     st.write(
@@ -196,7 +199,7 @@ with tab_sponsor:
                     if gaps:
                         st.caption("Care Gaps: " + " • ".join(gaps))
                     else:
-                        st.caption("Care Gaps: Basic vet care complete — needs visibility boost")
+                        st.caption("Care Gaps: None (basic vet care complete)")
 
                 with col_tiers:
                     if st.button(f"🐾 Adopt {name} Today", key=f"adopt_{pet_id}", type="primary", use_container_width=True):
