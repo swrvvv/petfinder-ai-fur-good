@@ -306,28 +306,26 @@ with tab_rescuer:
                     except Exception as e:
                         st.error(f"Gemini call failed: {e}")
 
-            # --- Trust & Anti-Fraud Check ---
-            st.markdown("---")
-            st.subheader("Safety & Verification Check (Demo)")
-            ts_col1, ts_col2 = st.columns(2)
+            # --- Trust & Anti-Fraud Check (shown only once a photo is uploaded) ---
             _file = uploaded_file if "uploaded_file" in locals() else None
-            with ts_col1:
-                if _file is not None:
-                    dup_res = check_duplicate_photo(Image.open(uploaded_file))
+            if _file is not None:
+                st.markdown("---")
+                st.subheader("Safety & Verification Check (Demo)")
+                ts_col1, ts_col2 = st.columns(2)
+                with ts_col1:
+                    dup_res = check_duplicate_photo(Image.open(_file))
                     st.info(f"**Duplicate Photo Check:** {dup_res['status']}  \n`{dup_res['hash']}` — {dup_res['message']}")
-                else:
-                    st.info("**Duplicate Photo Check:** Upload a photo above to run duplicate photo check.")
-            with ts_col2:
-                vet_res = evaluate_vet_milestones(
-                    sterilized=is_sterilized if 'is_sterilized' in locals() else False,
-                    vaccinated=is_vaccinated if 'is_vaccinated' in locals() else False,
-                    receipt_uploaded=_file is not None,
-                    clinic_verified=False,
-                )
-                st.metric("Donor Trust Score", f"{vet_res['trust_score']}/100", vet_res["badge"])
-                for m in vet_res["milestones"]:
-                    icon = "✅" if m["done"] else "⏳"
-                    st.caption(f"{icon} **{m['name']}** — {m['detail']}")
+                with ts_col2:
+                    vet_res = evaluate_vet_milestones(
+                        sterilized=is_sterilized if 'is_sterilized' in locals() else False,
+                        vaccinated=is_vaccinated if 'is_vaccinated' in locals() else False,
+                        receipt_uploaded=True,
+                        clinic_verified=False,
+                    )
+                    st.metric("Donor Trust Score", f"{vet_res['trust_score']}/100", vet_res["badge"])
+                    for m in vet_res["milestones"]:
+                        icon = "✅" if m["done"] else "⏳"
+                        st.caption(f"{icon} **{m['name']}** — {m['detail']}")
 
 # -----------------------------------------------------------------------------
 # TAB 3: IMPACT & UNIT ECONOMICS
