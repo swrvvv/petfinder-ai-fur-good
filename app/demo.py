@@ -66,6 +66,8 @@ model, df = load_model_and_data()
 from src.payments import create_sponsorship_checkout, get_payment_mode
 if 'pledges' not in st.session_state:
     st.session_state['pledges'] = []
+if 'last_receipt' not in st.session_state:
+    st.session_state['last_receipt'] = None
 
 st.markdown(
     """
@@ -132,6 +134,65 @@ with tab_sponsor:
         )
     with c_filter4:
         min_risk = st.slider("Show pets with at least this wait risk", 0.0, 1.0, 0.30, 0.05)
+
+    # --- Sponsor Cart & Combined Sandbox Checkout ---
+    if st.session_state["pledges"] or st.session_state["last_receipt"]:
+        pledges = st.session_state["pledges"]
+        one_time_total = sum(p["amount_rm"] for p in pledges if not p["billing"].lower().startswith("month"))
+        monthly_total = sum(p["amount_rm"] for p in pledges if p["billing"].lower().startswith("month"))
+        label_parts = []
+        if monthly_total:
+            label_parts.append(f"RM {monthly_total}/mo")
+        if one_time_total:
+            label_parts.append(f"RM {one_time_total} one-time")
+        cart_title = f"🛒 Your Sponsorship Cart ({len(pledges)} item{'s' if len(pledges) != 1 else ''})"
+        if label_parts:
+            cart_title += " — " + " + ".join(label_parts)
+
+        with st.expander(cart_title, expanded=True):
+            if st.session_state["last_receipt"]:
+                rcpt = st.session_state["last_receipt"]
+                st.success(
+                    f"**Simulated Checkout Complete — Receipt `{rcpt['receipt_id']}`**  \n"
+                    f"Total: **{rcpt['summary']}** ({rcpt['count']} sponsorship item{'s' if rcpt['count'] != 1 else ''})  \n"
+                    f"_Mode: {rcpt['mode'].upper()} — set `PAYMENT_PROVIDER=stripe` + `STRIPE_SECRET_KEY` to enable live Stripe/MYR checkout._"
+                )
+                if st.button("Start New Sponsorship Cart", key="cart_reset_after_rcpt"):
+                    st.session_state["last_receipt"] = None
+                    st.rerun()
+            else:
+                for idx, p in enumerate(pledges):
+                    c_item, c_amt, c_rm = st.columns([5, 2, 1])
+                    suffix = "/mo" if p["billing"].lower().startswith("month") else " one-time"
+                    c_item.markdown(f"**{p['pet']}** — {p['label']}")
+                    c_amt.markdown(f"`RM {p['amount_rm']}{suffix}`")
+                    if c_rm.button("✕", key=f"rm_cart_{idx}", help="Remove item"):
+                        st.session_state["pledges"].pop(idx)
+                        st.rerun()
+
+                st.divider()
+                summary_str = " + ".join(label_parts) if label_parts else "RM 0"
+                b1, b2 = st.columns([2, 1])
+                if b1.button(f"Complete Simulated Checkout ({summary_str})", type="primary", use_container_width=True, key="cart_checkout_btn"):
+                    res = create_sponsorship_checkout(
+                        pet_id="cart",
+                        pet_name=f"{len(pledges)} pet(s)",
+                        label="Combined Sponsorship Cart",
+                        amount_rm=one_time_total + monthly_total,
+                        billing="one-time",
+                    )
+                    st.session_state["last_receipt"] = {
+                        "receipt_id": res["receipt_id"],
+                        "mode": res["mode"],
+                        "summary": summary_str,
+                        "count": len(pledges),
+                    }
+                    st.session_state["pledges"] = []
+                    st.toast(f"Sandbox receipt {res['receipt_id']} confirmed!")
+                    st.rerun()
+                if b2.button("Clear Cart", use_container_width=True, key="cart_clear_btn"):
+                    st.session_state["pledges"] = []
+                    st.rerun()
 
     if df.empty:
         st.warning("No pets_sample.csv found in app/sample_data/.")
@@ -208,22 +269,20 @@ with tab_sponsor:
                             "In production, this connects you directly with the rescuer on PetFinder.my to schedule a meet-and-greet."
                         )
                     def _handle_pledge(lbl, amount, bill_str):
-                        res = create_sponsorship_checkout(pet_id, name, lbl, amount, bill_str)
-                        if res["status"] == "redirect" and res.get("checkout_url"):
-                            st.link_button("Proceed to Secure Checkout (MYR)", res["checkout_url"], type="primary")
-                        else:
-                            st.session_state["pledges"].append({
-                                "receipt": res["receipt_id"],
-                                "pet": name,
-                                "label": lbl,
-                                "amount_rm": amount,
-                                "billing": bill_str,
-                            })
-                            st.toast(f"Sandbox receipt {res['receipt_id']} — RM {amount} pledged for {name}")
-                            st.success(
-                                f"**Receipt `{res['receipt_id']}`** — Pledged **RM {amount} ({bill_str})** for **{name}** ({lbl}).  \n"
-                                f"_Mode: {res['mode'].upper()} — ready for live Stripe/FPX keys via env vars._"
-                            )
+                        if get_payment_mode() == "stripe":
+                            res = create_sponsorship_checkout(pet_id, name, lbl, amount, bill_str)
+                            if res["status"] == "redirect" and res.get("checkout_url"):
+                                st.link_button("Proceed to Secure Checkout (MYR)", res["checkout_url"], type="primary")
+                                return
+                        st.session_state["pledges"].append({
+                            "pet_id": pet_id,
+                            "pet": name,
+                            "label": lbl,
+                            "amount_rm": amount,
+                            "billing": bill_str,
+                        })
+                        st.session_state["last_receipt"] = None
+                        st.toast(f"Added to cart: {name} — {lbl} (RM {amount})")
 
                     needs_vet = (row.get("Vaccinated", 1) == 2) or (row.get("Sterilized", 1) == 2)
                     if needs_vet:
