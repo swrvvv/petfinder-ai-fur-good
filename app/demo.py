@@ -374,3 +374,69 @@ with tab_economics:
             index=["Short (<100)", "Med (100-300)", "Long (300-600)", "Detailed (600+)"],
         )
         st.bar_chart(desc_df)
+
+    st.divider()
+    with st.expander("Model Card & Cross-Validation", expanded=True):
+        mc1, mc2, mc3 = st.columns(3)
+        mc1.metric("OOF ROC-AUC", "0.7591")
+        mc2.metric("Validation Split", "5-Fold Group CV")
+        mc3.metric("Training Rows", "14,993")
+        st.caption(
+            "LightGBM 5-fold ensemble (31 tabular, text, and care-gap features) evaluated with "
+            "StratifiedGroupKFold grouped by RescuerID to prevent rescuer-level data leakage."
+        )
+
+        # Pull live mean feature importances directly from models/long_stay_lgbm.pkl
+        model_path = ROOT / "models" / "long_stay_lgbm.pkl"
+        if model_path.exists():
+            try:
+                import joblib
+                import numpy as np
+
+                bundle = joblib.load(model_path)
+                models = bundle["models"]
+                features = bundle["features"]
+                imps = []
+                for m in models:
+                    if hasattr(m, "booster_"):
+                        imps.append(m.booster_.feature_importance(importance_type="gain"))
+                    elif hasattr(m, "feature_importance"):
+                        imps.append(m.feature_importance(importance_type="gain"))
+                if imps:
+                    mean_imp = np.mean(imps, axis=0)
+                    label_map = {
+                        "Age": "Age",
+                        "PhotoAmt": "Photo count",
+                        "Quantity": "Group listing",
+                        "care_gap_count": "Unfinished vet care",
+                        "Sterilized": "Sterilization status",
+                        "Vaccinated": "Vaccination status",
+                        "Dewormed": "Deworming status",
+                        "desc_len": "Description length",
+                        "desc_words": "Description detail",
+                        "has_name": "Has name",
+                        "has_injury": "Health / injury flag",
+                        "Breed1": "Breed",
+                        "Fee": "Adoption fee",
+                        "State": "Location",
+                        "MaturitySize": "Size",
+                        "FurLength": "Coat length",
+                        "Color1": "Coat color",
+                        "Type": "Species",
+                        "Gender": "Gender",
+                        "top_label_score": "Image metadata score",
+                    }
+                    imp_df = (
+                        pd.DataFrame({
+                            "Feature": [label_map.get(f, f) for f in features],
+                            "Gain": mean_imp,
+                        })
+                        .sort_values("Gain", ascending=False)
+                        .head(8)
+                        .set_index("Feature")
+                    )
+                    st.markdown("**Top 8 Global Risk Drivers (Mean Gain Importance)**")
+                    st.bar_chart(imp_df, horizontal=True)
+            except Exception as e:
+                st.caption(f"Could not load live feature importance chart: {e}")
+
