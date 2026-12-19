@@ -408,6 +408,103 @@ with tab_rescuer:
                         icon = "✅" if m["done"] else "⏳"
                         st.caption(f"{icon} **{m['name']}** — {m['detail']}")
 
+
+    st.divider()
+    with st.expander("Live New-Listing Risk Scorer (LightGBM Ensemble)", expanded=True):
+        st.caption(
+            "Test the live 5-fold LightGBM model on a brand-new pet listing — no CSV required. "
+            "Adjust the fields below to see how care gaps and listing quality affect predicted long-stay risk."
+        )
+        ls_c1, ls_c2, ls_c3 = st.columns(3)
+        with ls_c1:
+            ls_type = st.selectbox("Species", ["Dog", "Cat"], key="ls_type")
+            ls_age = st.number_input("Age (months)", min_value=0, max_value=240, value=6, step=1, key="ls_age")
+            ls_qty = st.number_input("Animals in listing", min_value=1, max_value=20, value=1, step=1, key="ls_qty")
+        with ls_c2:
+            ls_photos = st.number_input("Photo count", min_value=0, max_value=30, value=1, step=1, key="ls_photos")
+            ls_fee = st.number_input("Adoption fee (RM)", min_value=0, max_value=3000, value=0, step=10, key="ls_fee")
+            ls_name_present = st.checkbox("Pet has a name", value=True, key="ls_name")
+        with ls_c3:
+            ls_sterilized = st.checkbox("Sterilized", value=False, key="ls_sterilized")
+            ls_vaccinated = st.checkbox("Vaccinated", value=False, key="ls_vaccinated")
+            ls_dewormed = st.checkbox("Dewormed", value=False, key="ls_dewormed")
+
+        ls_desc = st.text_area(
+            "Draft listing description (optional)",
+            value="Friendly rescue looking for a loving forever home.",
+            height=70,
+            key="ls_desc",
+        )
+
+        if st.button("Predict Long-Stay Risk", type="primary", key="ls_predict_btn"):
+            model_path = ROOT / "models" / "long_stay_lgbm.pkl"
+            if not model_path.exists():
+                st.error("Model artifact `models/long_stay_lgbm.pkl` not found.")
+            else:
+                try:
+                    import joblib
+                    import numpy as np
+
+                    bundle = joblib.load(model_path)
+                    models = bundle["models"]
+                    features = bundle["features"]
+
+                    # Encode matching PetFinder.my training conventions (1 = Yes, 2 = No)
+                    care_gaps = (0 if ls_sterilized else 1) + (0 if ls_vaccinated else 1) + (0 if ls_dewormed else 1)
+                    desc_clean = (ls_desc or "").strip()
+                    row_vals = {
+                        "Type": 1 if ls_type == "Dog" else 2,
+                        "Age": float(ls_age),
+                        "Quantity": float(ls_qty),
+                        "PhotoAmt": float(ls_photos),
+                        "Fee": float(ls_fee),
+                        "Sterilized": 1 if ls_sterilized else 2,
+                        "Vaccinated": 1 if ls_vaccinated else 2,
+                        "Dewormed": 1 if ls_dewormed else 2,
+                        "care_gap_count": float(care_gaps),
+                        "has_name": 1 if ls_name_present else 0,
+                        "desc_len": float(len(desc_clean)),
+                        "desc_words": float(len(desc_clean.split())),
+                    }
+
+                    X_new = pd.DataFrame([{col: row_vals.get(col, 0.0) for col in features}])
+                    preds = []
+                    for m in models:
+                        if hasattr(m, "predict_proba"):
+                            preds.append(float(m.predict_proba(X_new)[:, 1][0]))
+                        else:
+                            preds.append(float(m.predict(X_new)[0]))
+                    prob = float(np.mean(preds))
+                    pct = prob * 100.0
+
+                    if pct >= 55:
+                        tier = "High Risk — Priority for Sponsorship"
+                    elif pct >= 35:
+                        tier = "Moderate Risk — Visibility Boost Recommended"
+                    else:
+                        tier = "Low Risk — Likely Fast Adoption"
+
+                    st.metric("Predicted Chance of Waiting 100+ Days", f"{pct:.1f}%", tier)
+
+                    levers = []
+                    if care_gaps > 0:
+                        levers.append(f"**Unfinished vet care ({care_gaps} gap{'s' if care_gaps != 1 else ''})** — candidate for RM 120 Adoption-Ready voucher")
+                    if ls_photos < 3:
+                        levers.append("**Low photo count** — add 2–3 bright, well-framed photos to improve visibility")
+                    if ls_qty > 1:
+                        levers.append("**Group listing** — consider individual profiles or a dedicated Litter Care Bundle")
+                    if len(desc_clean) < 120:
+                        levers.append("**Short description** — use the AI Helper above to add personality, health status, and call-to-action")
+                    if not ls_name_present:
+                        levers.append("**Missing name** — give the pet a memorable name to improve click-through")
+
+                    if levers:
+                        st.markdown("**Suggested Triage Levers:**")
+                        for lv in levers:
+                            st.markdown(f"- {lv}")
+                except Exception as e:
+                    st.error(f"Live prediction failed: {e}")
+
 # -----------------------------------------------------------------------------
 # TAB 3: IMPACT & UNIT ECONOMICS
 # -----------------------------------------------------------------------------
