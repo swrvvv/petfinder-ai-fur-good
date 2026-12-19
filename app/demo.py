@@ -157,6 +157,14 @@ with tab_sponsor:
                     f"Total: **{rcpt['summary']}** ({rcpt['count']} sponsorship item{'s' if rcpt['count'] != 1 else ''})  \n"
                     f"_Mode: {rcpt['mode'].upper()} — set `PAYMENT_PROVIDER=stripe` + `STRIPE_SECRET_KEY` to enable live Stripe/MYR checkout._"
                 )
+                ic1, ic2, ic3 = st.columns(3)
+                ic1.metric("Pets Supported", f"{rcpt.get('unique_pets', 1)}")
+                ic2.metric("Est. Nutrition Equivalent", f"~{rcpt.get('nutrition_days', 0)} days", "Based on RM 25 / 30 days")
+                v_count = rcpt.get("vet_vouchers", 0)
+                if v_count > 0:
+                    ic3.metric("Vet-Care Vouchers", f"{v_count}", "Adoption-ready boost")
+                else:
+                    ic3.metric("Total Impact Value", f"RM {rcpt.get('total_rm', 0)}", "Sandbox pledge")
                 if st.button("Start New Sponsorship Cart", key="cart_reset_after_rcpt"):
                     st.session_state["last_receipt"] = None
                     st.rerun()
@@ -181,11 +189,25 @@ with tab_sponsor:
                         amount_rm=one_time_total + monthly_total,
                         billing="one-time",
                     )
+                    unique_pets = len({p["pet"] for p in pledges})
+                    nutrition_days = sum(
+                        30 for p in pledges if "nutrition" in p["label"].lower()
+                    )
+                    if nutrition_days == 0 and (one_time_total + monthly_total) > 0:
+                        nutrition_days = int(round((one_time_total + monthly_total) * (30 / 25)))
+                    vet_vouchers = sum(
+                        1 for p in pledges
+                        if any(k in p["label"].lower() for k in ("adoption-ready", "steril", "vet", "voucher"))
+                    )
                     st.session_state["last_receipt"] = {
                         "receipt_id": res["receipt_id"],
                         "mode": res["mode"],
                         "summary": summary_str,
                         "count": len(pledges),
+                        "unique_pets": unique_pets,
+                        "nutrition_days": nutrition_days,
+                        "vet_vouchers": vet_vouchers,
+                        "total_rm": one_time_total + monthly_total,
                     }
                     st.session_state["pledges"] = []
                     st.toast(f"Sandbox receipt {res['receipt_id']} confirmed!")
